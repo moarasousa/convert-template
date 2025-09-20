@@ -6,10 +6,6 @@ const description = document.getElementById("description")
 const result = document.getElementById("result")
 
 
-const USD = 5.33
-const EUR = 6.25
-const GBP = 7.26
-
 //Manipulando amount para receber somente números
 amount.addEventListener("input", () => {
 
@@ -19,52 +15,63 @@ amount.addEventListener("input", () => {
 })
 
 //Captando o evento de submit do formulário
-form.onsubmit = (event) => {
+form.onsubmit = async (event) => {
     event.preventDefault()
 
-    switch(currency.value) {
-        case "USD":
-            convertCurrency(amount.value, USD, "US$")
-            break
-        case "EUR":
-            convertCurrency(amount.value, EUR, "€")
-            break
-        case "GBP":
-            convertCurrency(amount.value, GBP, "£")
-            break
-    }
-}
+   try {
+        const currencyValue = currency.value
+        const amountValue = amount.value
+        const response = await fetch(`https://economia.awesomeapi.com.br/last/${currencyValue}-BRL`)
+        const data = await response.json()
 
-//Função para converter a moeda
-function convertCurrency(amount, price, symbol){
-    try {
-        //Exibindo a cotação da moeda selecionada
-        description.textContent = `${symbol} 1 = ${formatCurrencyBRL(price)}`
+        let price
+        let symbol
 
-        //Calcula e exibe o total
-        let total = amount * price
-
-        if(isNaN(total)) {
-            return alert("Por favor, digite um valor válido")
+        switch (currencyValue) {
+            case "USD":
+                price = data.USDBRL.ask
+                symbol = "US$"
+                break
+            case "EUR":
+                price = data.EURBRL.ask
+                symbol = "€"
+                break
+            case "GBP":
+                price = data.GBPBRL.ask
+                symbol = "£"
+                break
+            default:
+                throw new Error("Moeda não suportada.")
         }
-
-        total = formatCurrencyBRL(total).replace("R$", "")
-
-        result.textContent = `${total} Reais`
-
-        footer.classList.add("show-result")
+        
+        // Chamando a função para exibir o resultado com os dados da API
+        showResult(amountValue, price, symbol)
 
     } catch (error) {
-        console.log(error)
-
+        console.error("Erro ao buscar a cotação:", error)
         footer.classList.remove("show-result")
         alert("Não foi possível converter. Tente novamente mais tarde!")
     }
 }
 
-//Formata a moeda em Real Brasileiro
+function showResult(amount, price, symbol){
+    //Exibindo a cotação da moeda selecionada
+    description.textContent = `${symbol} 1 = ${formatCurrencyBRL(price)}`
+
+    //Calcula e exibe o total
+    let total = amount * price
+
+    if(isNaN(total)) {
+        return alert("Por favor, digite um valor válido")
+    }
+
+    total = formatCurrencyBRL(total).replace("R$", "")
+    result.textContent = `${total} Reais`
+    footer.classList.add("show-result")
+}
+
+// Formata a moeda em Real Brasileiro
 function formatCurrencyBRL(value){
-    //Converte para número para utilizar o toLocaleString para formatar no padrão BRL (R$00,00)
     return Number(value).toLocaleString("pt-BR", {
         style: "currency",
         currency: "BRL"
